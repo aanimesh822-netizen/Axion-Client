@@ -1,0 +1,14 @@
+{
+  "name": "Axion Light",
+  "colors": {
+    "light": true,
+    "page": "#F5F6F9",
+    "page_elevated": "#FFFFFF",
+    "card": "#FFFFFF",
+    "component": "#ECEFF4",
+    "border": "#D8DDE7",
+    "text": "#171B24",
+    "text_secondary": "#687386",
+    "accent": "#E51F35"
+  }
+}

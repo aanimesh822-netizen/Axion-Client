@@ -1,0 +1,19 @@
+{
+  "name": "Axton Minecraft Light",
+  "radius_scale": 0,
+  "font": "Minecraft",
+  "mono_font": "Minecraft",
+  "pixel_font_size": 10,
+  "pixel_icons": true,
+  "colors": {
+    "light": true,
+    "page": "#2A0D0F",
+    "page_elevated": "#361318",
+    "card": "#42181E",
+    "component": "#4E1E25",
+    "border": "#FF000033",
+    "text": "#FFE0E0",
+    "text_secondary": "#BB7788",
+    "accent": "#FF2233"
+  }
+}

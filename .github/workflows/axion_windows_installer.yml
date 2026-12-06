@@ -1,0 +1,107 @@
+name: Axion Client - Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "axion-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: axion-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: Build Windows x64 installer
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Enable long Windows paths
+        shell: pwsh
+        run: git config --global core.longpaths true
+
+      - name: Set up Rust and restore cache
+        uses: ./.github/actions/setup-rust
+        with:
+          save-cache: true
+          restore-cache: true
+          cache-namespace: axion-windows-release
+
+      - name: Build Axion Client
+        shell: pwsh
+        env:
+          AXION_RELEASES_URL: https://github.com/${{ github.repository }}/releases/latest
+        run: cargo build --locked --release --bin oneclient_app
+
+      - name: Bundle Microsoft Visual C++ runtime
+        shell: pwsh
+        run: python distribution/windows/bundle-crt.py --arch x64
+
+      - name: Install cargo-packager
+        uses: ./.github/actions/install-cargo-tool
+        with:
+          tool: cargo-packager
+          version: 0.11.8
+
+      - name: Create NSIS installer
+        shell: pwsh
+        run: cargo packager --release -p oneclient_app --formats nsis --verbose
+
+      - name: Locate, rename and smoke-test installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $matches = @(Get-ChildItem -Path 'target/release' -Filter '*-setup.exe' -File -Recurse)
+          if ($matches.Count -ne 1) {
+            Get-ChildItem -Path 'target/release' -Recurse -File | Select-Object -ExpandProperty FullName
+            throw "Expected exactly one NSIS setup executable; found $($matches.Count)."
+          }
+
+          New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
+          Copy-Item $matches[0].FullName 'dist/Axion-Client-Setup.exe' -Force
+
+          $installDir = 'C:\axion-installer-smoke-test'
+          Remove-Item -LiteralPath $installDir -Recurse -Force -ErrorAction SilentlyContinue
+          $process = Start-Process -FilePath (Resolve-Path 'dist/Axion-Client-Setup.exe') -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)." }
+          if (-not (Test-Path (Join-Path $installDir 'oneclient_app.exe'))) {
+            throw 'Smoke test failed: installed launcher executable was not found.'
+          }
+
+          $uninstaller = Join-Path $installDir 'uninstall.exe'
+          if (Test-Path $uninstaller) {
+            $un = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+            if ($un.ExitCode -ne 0) { throw "Uninstaller exited with code $($un.ExitCode)." }
+          }
+
+          $hash = (Get-FileHash 'dist/Axion-Client-Setup.exe' -Algorithm SHA256).Hash.ToLower()
+          "$hash  Axion-Client-Setup.exe" | Set-Content 'dist/Axion-Client-Setup.exe.sha256' -Encoding ascii
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Axion-Client-Windows-x64
+          path: |
+            dist/Axion-Client-Setup.exe
+            dist/Axion-Client-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release for Axion version tags
+        if: startsWith(github.ref, 'refs/tags/axion-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag `
+            'dist/Axion-Client-Setup.exe' `
+            'dist/Axion-Client-Setup.exe.sha256' `
+            --title "Axion Client $tag" `
+            --generate-notes

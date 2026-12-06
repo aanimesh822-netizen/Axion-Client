@@ -1,0 +1,19 @@
+{
+  "name": "Axton Minecraft Dark",
+  "radius_scale": 0,
+  "font": "Minecraft",
+  "mono_font": "Minecraft",
+  "pixel_font_size": 10,
+  "pixel_icons": true,
+  "colors": {
+    "light": false,
+    "page": "#0D0608",
+    "page_elevated": "#130A0C",
+    "card": "#1A0D0F",
+    "component": "#1E1012",
+    "border": "#FF000020",
+    "text": "#FFD5D5",
+    "text_secondary": "#885566",
+    "accent": "#CC1122"
+  }
+}

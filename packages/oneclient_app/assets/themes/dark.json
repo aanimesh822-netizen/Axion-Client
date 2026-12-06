@@ -1,0 +1,14 @@
+{
+  "name": "Axion Dark",
+  "colors": {
+    "light": false,
+    "page": "#08090D",
+    "page_elevated": "#10131A",
+    "card": "#171B24",
+    "component": "#1D2330",
+    "border": "#343B4B",
+    "text": "#F3F5FA",
+    "text_secondary": "#9AA4B5",
+    "accent": "#FF2638"
+  }
+}
